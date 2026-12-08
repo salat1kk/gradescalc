@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a" id="themeColorMeta">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Оценки">
+  <title>Калькулятор оценок</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='system-ui,sans-serif' font-size='34' font-weight='800'%3E5%3C/text%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --card-soft: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --g5: #16a34a;
+      --g4: #2563eb;
+      --g3: #d97706;
+      --g2: #dc2626;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card-soft: #1b2640;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #24324d;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.18);
+      --g5: #22c55e;
+      --g4: #60a5fa;
+      --g3: #f59e0b;
+      --g2: #f87171;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      padding: max(16px, env(safe-area-inset-top)) 12px max(40px, env(safe-area-inset-bottom));
+    }
+    .app { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    h1 { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+    button, input { font-family: inherit; color: inherit; touch-action: manipulation; }
+    .icon-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .icon-btn:active { transform: scale(0.97); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .subjects { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .subjects::-webkit-scrollbar { display: none; }
+    .subj-chip {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .subj-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .subj-del {
+      border: none;
+      background: transparent;
+      color: inherit;
+      opacity: 0.7;
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 1rem;
+      line-height: 1;
+    }
+    .stats-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .avg-wrap { display: flex; flex-direction: column; }
+    .avg-label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+    .avg-value { font-size: 2.8rem; font-weight: 900; line-height: 1.05; letter-spacing: -0.03em; }
+    .final-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 78px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+    }
+    .final-badge span { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+    .final-badge strong { font-size: 1.7rem; line-height: 1.1; }
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .mini-stat { background: var(--card-soft); border-radius: 12px; padding: 8px 10px; text-align: center; }
+    .mini-stat span { display: block; font-size: 0.74rem; color: var(--muted); }
+    .mini-stat strong { font-size: 1rem; font-weight: 800; }
+
+    .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+    .section-title { font-size: 0.92rem; font-weight: 700; color: var(--muted); }
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .preset-btn {
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .preset-btn small { opacity: 0.75; font-weight: 700; }
+    .preset-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    .weight-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .weight-row label { font-size: 0.85rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
+    .input {
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      outline: none;
+      width: 100%;
+    }
+    .input:focus { border-color: var(--accent); }
+    .weight-input { width: 92px; text-align: center; }
+
+    .grade-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .grade-btn {
+      border: none;
+      border-radius: 14px;
+      padding: 14px 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.08s;
+    }
+    .grade-btn:active { transform: scale(0.95); }
+    .bg-5 { background: var(--g5); }
+    .bg-4 { background: var(--g4); }
+    .bg-3 { background: var(--g3); }
+    .bg-2 { background: var(--g2); }
+    .c-5 { color: var(--g5); }
+    .c-4 { color: var(--g4); }
+    .c-3 { color: var(--g3); }
+    .c-2 { color: var(--g2); }
+
+    .grades-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .grade-badge {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      padding: 7px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-soft);
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+    .grade-badge sub { font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+    .empty { color: var(--muted); font-size: 0.88rem; text-align: center; padding: 12px 0; width: 100%; }
+
+    .goal-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .goal-weights { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip-sm {
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip-sm.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .goal-result {
+      background: var(--card-soft);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.92rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 400px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal h2 { margin: 0; font-size: 1.1rem; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card-soft);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-danger { background: var(--g2); border-color: var(--g2); color: #fff; margin-right: auto; }
+    .preset-edit-row { display: grid; grid-template-columns: 1fr 72px 34px; gap: 6px; align-items: center; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Калькулятор оценок</h1>
+      <button class="icon-btn" id="themeToggle" type="button">Тема</button>
+    </header>
+
+    <div class="subjects" id="subjectsBar"></div>
+
+    <section class="card">
+      <div class="stats-top">
+        <div class="avg-wrap">
+          <span class="avg-label">Средневзвешенный балл</span>
+          <div class="avg-value" id="weightedAvg">—</div>
+        </div>
+        <div class="final-badge">
+          <span>Прогноз</span>
+          <strong id="finalGrade">—</strong>
+        </div>
+      </div>
+      <div class="mini-stats">
+        <div class="mini-stat"><span>Обычный</span><strong id="simpleAvg">—</strong></div>
+        <div class="mini-stat"><span>Оценок</span><strong id="gradesCount">0</strong></div>
+        <div class="mini-stat"><span>Общий вес</span><strong id="totalWeight">0</strong></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <span class="section-title">Вес оценки</span>
+        <button class="link-btn" id="openPresetsBtn" type="button">Настроить пресеты</button>
+      </div>
+      <div class="presets" id="presetsBar"></div>
+      <div class="weight-row">
+        <label for="customWeight">Свой вес:</label>
+        <input class="input weight-input" id="customWeight" type="number" min="1" max="500" step="1" value="10">
+      </div>
+      <div class="grade-btns">
+        <button class="grade-btn bg-5" data-grade="5" type="button">5</button>
+        <button class="grade-btn bg-4" data-grade="4" type="button">4</button>
+        <button class="grade-btn bg-3" data-grade="3" type="button">3</button>
+        <button class="grade-btn bg-2" data-grade="2" type="button">2</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <span class="section-title">Оценки (нажми для редактирования)</span>
+        <button class="link-btn" id="clearGradesBtn" type="button">Очистить</button>
+      </div>
+      <div class="grades-list" id="gradesList"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <span class="section-title">Сколько нужно до цели</span>
+      </div>
+      <div class="goal-controls">
+        <label for="goalTarget" style="font-size:0.85rem;color:var(--muted);font-weight:600;">Цель:</label>
+        <input class="input weight-input" id="goalTarget" type="number" min="2" max="5" step="0.05" value="4.5">
+        <button class="chip-sm" data-target="3.5" type="button">3.5</button>
+        <button class="chip-sm" data-target="4.5" type="button">4.5</button>
+        <button class="chip-sm" data-target="4.6" type="button">4.6</button>
+      </div>
+      <div class="goal-weights" id="goalWeights"></div>
+      <div class="goal-result" id="goalResult"></div>
+    </section>
+  </div>
+
+  <!-- Модалка редактирования оценки -->
+  <div class="modal-backdrop" id="gradeModal">
+    <div class="modal">
+      <h2>Редактировать оценку</h2>
+      <div class="grade-btns" id="editGradeBtns">
+        <button class="grade-btn bg-5" data-edit-grade="5" type="button">5</button>
+        <button class="grade-btn bg-4" data-edit-grade="4" type="button">4</button>
+        <button class="grade-btn bg-3" data-edit-grade="3" type="button">3</button>
+        <button class="grade-btn bg-2" data-edit-grade="2" type="button">2</button>
+      </div>
+      <div class="weight-row" style="margin:0;">
+        <label for="editWeightInput">Вес:</label>
+        <input class="input weight-input" id="editWeightInput" type="number" min="1" max="500" step="1">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-danger" id="deleteGradeBtn" type="button">Удалить</button>
+        <button class="btn" id="cancelGradeBtn" type="button">Отмена</button>
+        <button class="btn btn-primary" id="saveGradeBtn" type="button">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модалка редактора пресетов -->
+  <div class="modal-backdrop" id="presetsModal">
+    <div class="modal">
+      <h2>Пресеты весов</h2>
+      <div id="presetsEditorList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="addPresetRowBtn" type="button" style="flex:1;">+ Добавить</button>
+        <button class="btn" id="resetPresetsBtn" type="button">Сбросить</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="cancelPresetsBtn" type="button">Отмена</button>
+        <button class="btn btn-primary" id="savePresetsBtn" type="button">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'grade_calculator_data_v2';
+    const THEME_KEY = 'grade_calculator_theme';
+    const DEFAULT_PRESETS = [
+      { name: 'Самостоятельная', weight: 10 },
+      { name: 'Тест', weight: 15 },
+      { name: 'Проверочная', weight: 20 },
+      { name: 'Контрольная', weight: 30 }
+    ];
+
+    const uid = () => Math.random().toString(36).slice(2, 10);
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.subjects) && parsed.subjects.length) return parsed;
+        }
+      } catch {}
+      const firstId = uid();
+      return {
+        subjects: [{ id: firstId, name: 'Математика', grades: [] }],
+        activeSubjectId: firstId,
+        presets: DEFAULT_PRESETS.map(p => ({ ...p })),
+        selectedWeight: 10,
+        goalTarget: 4.5,
+        goalWeight: 10
+      };
+    }
+
+    let state = loadState();
+    let editingGradeIndex = null;
+    let editingGradeVal = 5;
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function getActiveSubject() {
+      let s = state.subjects.find(x => x.id === state.activeSubjectId);
+      if (!s) { s = state.subjects[0]; state.activeSubjectId = s.id; }
+      return s;
+    }
+
+    function gradeColorClass(val) {
+      if (val >= 4.5) return 'c-5';
+      if (val >= 3.5) return 'c-4';
+      if (val >= 2.5) return 'c-3';
+      return 'c-2';
+    }
+
+    function calcNeeded(sum, totalW, target, gradeVal, w) {
+      if (totalW > 0 && sum / totalW >= target - 1e-9) return 0;
+      if (gradeVal <= target) return null;
+      if (totalW === 0) return gradeVal >= target ? 1 : null;
+      return Math.max(1, Math.ceil((target * totalW - sum - 1e-9) / (w * (gradeVal - target))));
+    }
+
+    function renderSubjects() {
+      const bar = document.getElementById('subjectsBar');
+      bar.innerHTML = state.subjects.map(s => `
+        <div class="subj-chip ${s.id === state.activeSubjectId ? 'active' : ''}" data-subj="${s.id}">
+          <span>${esc(s.name)}</span>
+          ${state.subjects.length > 1 ? `<button class="subj-del" data-del-subj="${s.id}" title="Удалить">×</button>` : ''}
+        </div>
+      `).join('') + `<button class="subj-chip" id="addSubjBtn" type="button">+ Предмет</button>`;
+
+      bar.querySelectorAll('[data-subj]').forEach(el => {
+        el.onclick = e => {
+          if (e.target.dataset.delSubj) return;
+          state.activeSubjectId = el.dataset.subj;
+          saveState(); render();
+        };
+      });
+      bar.querySelectorAll('[data-del-subj]').forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          const id = btn.dataset.delSubj;
+          const subj = state.subjects.find(s => s.id === id);
+          if (!subj || !confirm(`Удалить предмет «${subj.name}»?`)) return;
+          state.subjects = state.subjects.filter(s => s.id !== id);
+          if (state.activeSubjectId === id) state.activeSubjectId = state.subjects[0].id;
+          saveState(); render();
+        };
+      });
+      document.getElementById('addSubjBtn').onclick = () => {
+        const name = prompt('Название предмета:');
+        if (!name || !name.trim()) return;
+        const id = uid();
+        state.subjects.push({ id, name: name.trim(), grades: [] });
+        state.activeSubjectId = id;
+        saveState(); render();
+      };
+    }
+
+    function renderPresets() {
+      const bar = document.getElementById('presetsBar');
+      bar.innerHTML = state.presets.map(p => `
+        <button class="preset-btn ${Number(state.selectedWeight) === Number(p.weight) ? 'active' : ''}" data-w="${p.weight}" type="button">
+          ${esc(p.name)} <small>×${p.weight}</small>
+        </button>
+      `).join('');
+      bar.querySelectorAll('[data-w]').forEach(btn => {
+        btn.onclick = () => {
+          state.selectedWeight = Number(btn.dataset.w);
+          document.getElementById('customWeight').value = state.selectedWeight;
+          saveState(); renderPresets();
+        };
+      });
+      document.getElementById('customWeight').value = state.selectedWeight;
+    }
+
+    function renderStatsAndGrades() {
+      const subj = getActiveSubject();
+      const grades = subj.grades;
+      const wAvgEl = document.getElementById('weightedAvg');
+      const finalEl = document.getElementById('finalGrade');
+      const sAvgEl = document.getElementById('simpleAvg');
+      const cntEl = document.getElementById('gradesCount');
+      const twEl = document.getElementById('totalWeight');
+
+      let sum = 0, totalW = 0, rawSum = 0;
+      grades.forEach(g => { sum += g.v * g.w; totalW += g.w; rawSum += g.v; });
+
+      cntEl.textContent = grades.length;
+      twEl.textContent = totalW;
+      wAvgEl.className = 'avg-value';
+      finalEl.className = '';
+
+      if (!grades.length) {
+        wAvgEl.textContent = '—';
+        finalEl.textContent = '—';
+        sAvgEl.textContent = '—';
+      } else {
+        const wAvg = sum / totalW;
+        const sAvg = rawSum / grades.length;
+        const pred = wAvg >= 4.5 ? 5 : wAvg >= 3.5 ? 4 : wAvg >= 2.5 ? 3 : 2;
+        const cls = gradeColorClass(wAvg);
+        wAvgEl.textContent = wAvg.toFixed(2);
+        wAvgEl.classList.add(cls);
+        finalEl.textContent = pred;
+        finalEl.classList.add(cls);
+        sAvgEl.textContent = sAvg.toFixed(2);
+      }
+
+      const list = document.getElementById('gradesList');
+      if (!grades.length) {
+        list.innerHTML = `<div class="empty">Пока нет оценок. Нажми на цифру выше, чтобы добавить.</div>`;
+      } else {
+        list.innerHTML = grades.map((g, i) => `
+          <button class="grade-badge c-${g.v}" data-idx="${i}" type="button">
+            ${g.v}<sub>×${g.w}</sub>
+          </button>
+        `).join('');
+        list.querySelectorAll('[data-idx]').forEach(btn => {
+          btn.onclick = () => openGradeModal(Number(btn.dataset.idx));
+        });
+      }
+
+      renderGoal(sum, totalW);
+    }
+
+    function renderGoal(sum, totalW) {
+      const weights = [...new Set(state.presets.map(p => Number(p.weight)))].sort((a, b) => a - b);
+      const gwBar = document.getElementById('goalWeights');
+      gwBar.innerHTML = `<span style="font-size:0.82rem;color:var(--muted);font-weight:600;align-self:center;">Вес новых:</span>` +
+        weights.map(w => `
+          <button class="chip-sm ${Number(state.goalWeight) === w ? 'active' : ''}" data-gw="${w}" type="button">×${w}</button>
+        `).join('');
+      gwBar.querySelectorAll('[data-gw]').forEach(btn => {
+        btn.onclick = () => {
+          state.goalWeight = Number(btn.dataset.gw);
+          saveState(); renderGoal(sum, totalW);
+        };
+      });
+
+      const target = Math.min(5, Math.max(2, Number(state.goalTarget) || 4.5));
+      const w = Math.max(1, Number(state.goalWeight) || 10);
+      document.getElementById('goalTarget').value = target;
+      const res = document.getElementById('goalResult');
+
+      if (totalW > 0 && sum / totalW >= target - 1e-9) {
+        res.innerHTML = `<strong class="c-5">Цель ${target.toFixed(2)} уже достигнута!</strong>`;
+        return;
+      }
+      const need5 = calcNeeded(sum, totalW, target, 5, w);
+      const need4 = calcNeeded(sum, totalW, target, 4, w);
+      let html = '';
+      if (need5 !== null) {
+        html += `<div>Пятёрок подряд (×${w}): <strong class="c-5">${need5}</strong></div>`;
+      } else {
+        html += `<div style="color:var(--muted);">Достичь ${target.toFixed(2)} пятёрками невозможно.</div>`;
+      }
+      if (need4 !== null) {
+        html += `<div>Или четвёрок подряд (×${w}): <strong class="c-4">${need4}</strong></div>`;
+      }
+      res.innerHTML = html;
+    }
+
+    function openGradeModal(idx) {
+      const g = getActiveSubject().grades[idx];
+      if (!g) return;
+      editingGradeIndex = idx;
+      editingGradeVal = g.v;
+      document.getElementById('editWeightInput').value = g.w;
+      updateEditGradeButtons();
+      document.getElementById('gradeModal').classList.add('open');
+    }
+
+    function updateEditGradeButtons() {
+      document.querySelectorAll('[data-edit-grade]').forEach(btn => {
+        btn.style.opacity = Number(btn.dataset.editGrade) === editingGradeVal ? '1' : '0.35';
+      });
+    }
+
+    function openPresetsModal() {
+      const list = document.getElementById('presetsEditorList');
+      const renderRows = rows => {
+        list.innerHTML = rows.map((p, i) => `
+          <div class="preset-edit-row">
+            <input class="input p-name" type="text" value="${esc(p.name)}" placeholder="Название">
+            <input class="input p-weight" type="number" min="1" max="500" value="${p.weight}">
+            <button class="btn p-del" data-i="${i}" type="button" style="padding:8px 0;">×</button>
+          </div>
+        `).join('');
+        list.querySelectorAll('.p-del').forEach(b => {
+          b.onclick = () => {
+            const cur = collectRows();
+            if (cur.length <= 1) return;
+            cur.splice(Number(b.dataset.i), 1);
+            renderRows(cur);
+          };
+        });
+      };
+      const collectRows = () => [...list.querySelectorAll('.preset-edit-row')].map(r => ({
+        name: r.querySelector('.p-name').value.trim() || 'Работа',
+        weight: Math.max(1, parseInt(r.querySelector('.p-weight').value, 10) || 10)
+      }));
+
+      renderRows(state.presets);
+      document.getElementById('addPresetRowBtn').onclick = () => {
+        const cur = collectRows();
+        cur.push({ name: 'Новая работа', weight: 10 });
+        renderRows(cur);
+      };
+      document.getElementById('resetPresetsBtn').onclick = () => renderRows(DEFAULT_PRESETS);
+      document.getElementById('savePresetsBtn').onclick = () => {
+        const next = collectRows();
+        if (next.length) state.presets = next;
+        saveState();
+        document.getElementById('presetsModal').classList.remove('open');
+        render();
+      };
+      document.getElementById('presetsModal').classList.add('open');
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('themeToggle').textContent = theme === 'dark' ? '☀️ Светлая' : '🌙 Тёмная';
+      document.getElementById('themeColorMeta').setAttribute('content', theme === 'dark' ? '#0b1120' : '#f1f5f9');
+      try { localStorage.setItem(THEME_KEY, theme); } catch {}
+    }
+
+    function render() {
+      renderSubjects();
+      renderPresets();
+      renderStatsAndGrades();
+    }
+
+    document.querySelectorAll('[data-grade]').forEach(btn => {
+      btn.onclick = () => {
+        const w = Math.max(1, parseInt(document.getElementById('customWeight').value, 10) || 10);
+        state.selectedWeight = w;
+        getActiveSubject().grades.push({ v: Number(btn.dataset.grade), w });
+        saveState(); renderStatsAndGrades();
+      };
+    });
+
+    document.getElementById('customWeight').oninput = e => {
+      const val = parseInt(e.target.value, 10);
+      if (val > 0) { state.selectedWeight = val; saveState(); renderPresets(); }
+    };
+
+    document.getElementById('clearGradesBtn').onclick = () => {
+      const subj = getActiveSubject();
+      if (!subj.grades.length || !confirm(`Очистить все оценки по предмету «${subj.name}»?`)) return;
+      subj.grades = [];
+      saveState(); renderStatsAndGrades();
+    };
+
+    document.getElementById('goalTarget').oninput = e => {
+      const v = parseFloat(e.target.value);
+      if (!isNaN(v)) { state.goalTarget = v; saveState(); renderStatsAndGrades(); }
+    };
+    document.querySelectorAll('[data-target]').forEach(btn => {
+      btn.onclick = () => {
+        state.goalTarget = Number(btn.dataset.target);
+        saveState(); renderStatsAndGrades();
+      };
+    });
+
+    document.querySelectorAll('[data-edit-grade]').forEach(btn => {
+      btn.onclick = () => { editingGradeVal = Number(btn.dataset.editGrade); updateEditGradeButtons(); };
+    });
+    document.getElementById('cancelGradeBtn').onclick = () => document.getElementById('gradeModal').classList.remove('open');
+    document.getElementById('deleteGradeBtn').onclick = () => {
+      getActiveSubject().grades.splice(editingGradeIndex, 1);
+      saveState();
+      document.getElementById('gradeModal').classList.remove('open');
+      renderStatsAndGrades();
+    };
+    document.getElementById('saveGradeBtn').onclick = () => {
+      const w = Math.max(1, parseInt(document.getElementById('editWeightInput').value, 10) || 10);
+      getActiveSubject().grades[editingGradeIndex] = { v: editingGradeVal, w };
+      saveState();
+      document.getElementById('gradeModal').classList.remove('open');
+      renderStatsAndGrades();
+    };
+
+    document.getElementById('openPresetsBtn').onclick = openPresetsModal;
+    document.getElementById('cancelPresetsBtn').onclick = () => document.getElementById('presetsModal').classList.remove('open');
+
+    document.getElementById('themeToggle').onclick = () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+    };
+
+    const savedTheme = localStorage.getItem(THEME_KEY) || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    applyTheme(savedTheme);
+    render();
+  </script>
+</body>
+</html>
